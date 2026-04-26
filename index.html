@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compressa | Professional Audio Compression</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+    :root {
+      --bg:           #050510;
+      --bg2:          #080818;
+      --card:         rgba(8, 8, 28, 0.75);
+      --border:       rgba(80, 100, 255, 0.25);
+      --border-hover: rgba(120, 80, 255, 0.6);
+      --blue:         #4f7cff;
+      --purple:       #8b5cf6;
+      --cyan:         #22d3ee;
+      --text:         #e2e8f0;
+      --text-muted:   #64748b;
+      --success:      #10b981;
+      --error:        #ef4444;
+      --glow-blue:    0 0 30px rgba(79,124,255,0.4);
+      --glow-purple:  0 0 30px rgba(139,92,246,0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      background-image: 
+        radial-gradient(ellipse at 20% 50%, rgba(79,124,255,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.08) 0%, transparent 60%);
+      min-height: 100vh;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 40px;
+      background: rgba(5,5,16,0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(80,100,255,0.15);
+    }
+    .hdr-logo {
+      font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px;
+      background: linear-gradient(135deg, #4f7cff, #8b5cf6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hdr-tag { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text-muted); }
+
+
+    /* Page Views */
+    .page-view {
+      display: none; opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease;
+      position: relative; z-index: 10;
+      min-height: calc(100vh - 74px);
+    }
+    #page-selection {
+      display: flex; flex-direction: column; opacity: 1; pointer-events: all;
+    }
+
+    /* Page 1: Selection */
+    .selection-main {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 20px;
+    }
+    .hero-text { text-align: center; margin-bottom: 60px; animation: slideUp 0.8s ease forwards; }
+    @keyframes slideUp { from { opacity:0; transform:translateY(30px) } to { opacity:1; transform:translateY(0) } }
+    .hero-text h1 {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 72px; letter-spacing: -2px; margin-bottom: 10px;
+      background: linear-gradient(135deg, #4f7cff 0%, #8b5cf6 50%, #22d3ee 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-text p { font-family: 'DM Sans', sans-serif; font-weight: 300; font-size: 18px; color: var(--text-muted); }
+
+    .hero-title-wrap {
+      position: relative;
+      display: inline-block;
+      cursor: default;
+    }
+
+    .hero-title {
+      transition: opacity 0.4s ease;
+    }
+
+    .hero-spectrum {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      border-radius: 8px;
+    }
+
+    .hero-title-wrap:hover .hero-title {
+      opacity: 0;
+    }
+
+    .hero-title-wrap:hover .hero-spectrum {
+      opacity: 1;
+    }
+
+    .selection-cards { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+    .sel-card {
+      width: 340px; height: 420px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; backdrop-filter: blur(20px); cursor: pointer;
+      position: relative; overflow: hidden; padding: 40px 30px; display: flex; flex-direction: column;
+      transform-style: preserve-3d; perspective: 1000px;
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .card-highlight {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+    }
+    .card-icon-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      transform: translateZ(30px);
+    }
+    .compress-icon-wrap {
+      background: linear-gradient(135deg, rgba(124,58,237,0.25), rgba(192,38,211,0.15));
+      border: 1px solid rgba(124,58,237,0.4);
+      box-shadow: 0 0 20px rgba(124,58,237,0.15);
+    }
+    .decompress-icon-wrap {
+      background: linear-gradient(135deg, rgba(6,182,212,0.2), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      box-shadow: 0 0 20px rgba(6,182,212,0.12);
+    }
+    .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 28px; margin-bottom: 15px; transform: translateZ(20px); }
+    .card-desc { font-size: 15px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; flex: 1; transform: translateZ(10px); }
+    .card-stats { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--purple); margin-bottom: 25px; transform: translateZ(15px); }
+    .card-action { font-weight: 600; font-size: 16px; color: white; display: flex; align-items: center; transform: translateZ(25px); }
+    .arrow-anim { display: inline-block; margin-left: 8px; animation: arrFlow 1s infinite alternate; }
+    @keyframes arrFlow { from { transform: translateX(0) } to { transform: translateX(5px) } }
+
+    @keyframes cb1anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.5)} }
+    @keyframes cb2anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.4)} }
+    @keyframes cb3anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.25)} }
+    @keyframes cb4anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.25)} }
+    @keyframes cb5anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.4)} }
+    @keyframes cb6anim { 0%,100%{transform:scaleY(1)}   50%{transform:scaleY(0.5)} }
+
+    .cb1 { animation: cb1anim 2s ease-in-out infinite 0s; transform-origin: center; }
+    .cb2 { animation: cb2anim 2s ease-in-out infinite 0.1s; transform-origin: center; }
+    .cb3 { animation: cb3anim 2s ease-in-out infinite 0.2s; transform-origin: center; }
+    .cb4 { animation: cb4anim 2s ease-in-out infinite 0.3s; transform-origin: center; }
+    .cb5 { animation: cb5anim 2s ease-in-out infinite 0.2s; transform-origin: center; }
+    .cb6 { animation: cb6anim 2s ease-in-out infinite 0.1s; transform-origin: center; }
+
+    @keyframes db1anim { 0%,100%{transform:scaleY(0.5)}  50%{transform:scaleY(1)} }
+    @keyframes db2anim { 0%,100%{transform:scaleY(0.4)}  50%{transform:scaleY(1)} }
+    @keyframes db3anim { 0%,100%{transform:scaleY(0.25)} 50%{transform:scaleY(1)} }
+    @keyframes db4anim { 0%,100%{transform:scaleY(0.25)} 50%{transform:scaleY(1)} }
+    @keyframes db5anim { 0%,100%{transform:scaleY(0.4)}  50%{transform:scaleY(1)} }
+    @keyframes db6anim { 0%,100%{transform:scaleY(0.5)}  50%{transform:scaleY(1)} }
+
+    .db1 { animation: db1anim 2s ease-in-out infinite 0s; transform-origin: center; }
+    .db2 { animation: db2anim 2s ease-in-out infinite 0.1s; transform-origin: center; }
+    .db3 { animation: db3anim 2s ease-in-out infinite 0.2s; transform-origin: center; }
+    .db4 { animation: db4anim 2s ease-in-out infinite 0.3s; transform-origin: center; }
+    .db5 { animation: db5anim 2s ease-in-out infinite 0.2s; transform-origin: center; }
+    .db6 { animation: db6anim 2s ease-in-out infinite 0.1s; transform-origin: center; }
+
+    @keyframes borderGlowC { 0% { border-color: rgba(79,124,255,0.3) } 50% { border-color: rgba(139,92,246,0.8) } 100% { border-color: rgba(79,124,255,0.3) } }
+    @keyframes borderGlowD { 0% { border-color: rgba(34,211,238,0.3) } 50% { border-color: rgba(139,92,246,0.8) } 100% { border-color: rgba(34,211,238,0.3) } }
+    #goCompress:hover { animation: borderGlowC 2s infinite; }
+    #goDecompress:hover { animation: borderGlowD 2s infinite; }
+
+    /* About Section */
+    .about-section { width: 100%; max-width: 900px; margin: 52px auto 0 auto; padding: 0 24px; }
+    .about-heading { font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #c084fc; margin-bottom: 28px; text-align: center; display: block; width: 100%; }
+    .feature-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; }
+    .feature-card {
+      background: rgba(12, 10, 20, 0.75); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 24px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      display: flex; flex-direction: column; gap: 12px;
+      transition: transform 0.3s cubic-bezier(.2,.8,.2,1), border-color 0.3s ease, box-shadow 0.3s ease;
+      cursor: default;
+    }
+    .feature-card:hover {
+      transform: translateY(-5px) scale(1.02); border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 8px 8px 24px rgba(0, 0, 0, 0.6), -2px -2px 8px rgba(255, 255, 255, 0.04), inset 2px 2px 6px rgba(255, 255, 255, 0.04), inset -2px -2px 6px rgba(0, 0, 0, 0.4);
+    }
+    .feature-card-1:hover { box-shadow: 8px 8px 24px rgba(0,0,0,0.6), -2px -2px 8px rgba(255,255,255,0.04), inset 2px 2px 6px rgba(255,255,255,0.04), inset -2px -2px 6px rgba(0,0,0,0.4), 0 0 30px rgba(124,58,237,0.2); }
+    .feature-card-2:hover { box-shadow: 8px 8px 24px rgba(0,0,0,0.6), -2px -2px 8px rgba(255,255,255,0.04), inset 2px 2px 6px rgba(255,255,255,0.04), inset -2px -2px 6px rgba(0,0,0,0.4), 0 0 30px rgba(6,182,212,0.18); }
+    .feature-card-3:hover { box-shadow: 8px 8px 24px rgba(0,0,0,0.6), -2px -2px 8px rgba(255,255,255,0.04), inset 2px 2px 6px rgba(255,255,255,0.04), inset -2px -2px 6px rgba(0,0,0,0.4), 0 0 30px rgba(16,185,129,0.18); }
+
+    .feat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .feature-card-1 .feat-icon { background: linear-gradient(135deg, rgba(124,58,237,0.25), rgba(192,38,211,0.15)); border: 1px solid rgba(124,58,237,0.3); }
+    .feature-card-2 .feat-icon { background: linear-gradient(135deg, rgba(6,182,212,0.2), rgba(16,185,129,0.12)); border: 1px solid rgba(6,182,212,0.3); }
+    .feature-card-3 .feat-icon { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(6,182,212,0.12)); border: 1px solid rgba(16,185,129,0.3); }
+    
+    .feat-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #fff; }
+    .feat-desc { font-family: 'DM Sans', sans-serif; font-size: 13px; line-height: 1.7; color: var(--text-muted); }
+
+    @media (max-width: 768px) { .feature-cards { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .about-section { padding: 0 16px; } }
+
+    /* Common Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, #4f7cff 0%, #8b5cf6 100%); border: none; border-radius: 12px;
+      padding: 14px 32px; color: white; font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px;
+      cursor: pointer; width: 100%; position: relative; overflow: hidden; transition: all 0.3s ease; letter-spacing: 0.5px;
+    }
+    .btn-primary::before {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); transition: left 0.4s ease;
+    }
+    .btn-primary:hover::before { left: 100% }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(79,124,255,0.5); }
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+    .btn-primary.processing { animation: btnPulse 1.5s ease infinite; pointer-events: none; opacity: 0.85; }
+    @keyframes btnPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(79,124,255,0.6) } 50% { box-shadow: 0 0 0 12px rgba(79,124,255,0) } }
+
+    .btn-back {
+      background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px;
+      color: var(--text-muted); font-family: 'DM Sans', sans-serif; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;
+      margin-bottom: 30px;
+    }
+    .btn-back:hover { border-color: var(--blue); color: var(--text); transform: translateX(-3px); }
+
+    /* Page 2 & 3 General */
+    .tool-page { display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+    .tool-wrap { max-width: 680px; width: 100%; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700; margin-bottom: 30px; display: flex; align-items: center; gap: 12px; }
+
+    /* Drop Zone */
+    .upload-dropzone {
+      max-width: 580px; width: 100%; margin: 0 auto; min-height: 220px;
+      border: 2px dashed rgba(124,58,237,0.4); border-radius: 20px; background: rgba(124,58,237,0.04);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer; transition: all 0.3s ease; padding: 40px 32px; position: relative; overflow: hidden;
+    }
+    .upload-dropzone:hover, .upload-dropzone.drag-over {
+      border-color: rgba(157,95,255,0.7); background: rgba(124,58,237,0.08); box-shadow: 0 0 40px rgba(124,58,237,0.15);
+    }
+    .drop-ring {
+      position: absolute; border-radius: 50%; border: 1px solid rgba(124,58,237,0.3);
+      animation: dropRingPulse 2.5s ease-out infinite; pointer-events: none;
+    }
+    .drop-ring:nth-child(1) { width: 80px; height: 80px; animation-delay: 0s; }
+    .drop-ring:nth-child(2) { width: 110px; height: 110px; animation-delay: 0.7s; }
+    .drop-ring:nth-child(3) { width: 140px; height: 140px; animation-delay: 1.4s; }
+    @keyframes dropRingPulse { 0% { opacity: 0.6; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.3); } }
+
+    /* Info Section */
+    .info-section { max-width: 860px; margin: 48px auto 60px; padding: 0 24px; }
+    .info-section-heading { text-align: center; margin-bottom: 32px; }
+    .info-section-heading h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .info-section-heading p { font-size: 14px; color: var(--text-muted); }
+    .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .info-box {
+      background: rgba(12, 10, 22, 0.8); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 24px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); cursor: default;
+      transition: transform 0.3s cubic-bezier(.2,.8,.2,1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .info-box:hover {
+      transform: translateY(-5px) scale(1.02); border-color: rgba(124,58,237,0.3);
+      box-shadow: 8px 8px 24px rgba(0,0,0,0.6), -2px -2px 8px rgba(255,255,255,0.03), inset 2px 2px 6px rgba(255,255,255,0.04), inset -2px -2px 6px rgba(0,0,0,0.4), 0 0 28px rgba(124,58,237,0.18);
+    }
+    .info-box-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(192,38,211,0.12));
+      border: 1px solid rgba(124,58,237,0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+    }
+    .info-box h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 10px; line-height: 1.3; }
+    .info-box p { font-size: 13px; color: var(--text-muted); line-height: 1.75; }
+    @media (max-width: 768px) { .info-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 480px) { .info-grid { grid-template-columns: 1fr; } }
+    
+    #btnDlC:hover {
+      transform: translateY(-3px);
+      box-shadow: 6px 6px 20px rgba(0,0,0,0.55), -1px -1px 6px rgba(255,255,255,0.07), inset 2px 2px 4px rgba(255,255,255,0.1), inset -2px -2px 4px rgba(0,0,0,0.3), 0 0 30px rgba(16,185,129,0.45);
+    }
+
+    /* Pipeline Loading Bar */
+    .pipeline-progress {
+      display: none; align-items: flex-start; justify-content: space-between; margin-top: 40px;
+      background: var(--card); padding: 30px 40px; border-radius: 16px; border: 1px solid var(--border);
+    }
+    .stage { display: flex; flex-direction: column; align-items: center; width: 80px; text-align: center; opacity: 0.4; transition: opacity 0.3s; }
+    .stage.active, .stage.complete { opacity: 1; }
+    .stage-icon {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--bg2); border: 1px solid var(--border);
+      display: flex; justify-content: center; align-items: center; font-family: 'Space Mono', monospace; font-size: 16px; margin-bottom: 10px;
+      transition: all 0.3s;
+    }
+    .stage.active .stage-icon { border-color: var(--blue); box-shadow: var(--glow-blue); color: var(--cyan); }
+    .stage.complete .stage-icon { background: var(--success); border-color: var(--success); color: #000; }
+    .stage-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .stage-bar { width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+    .stage-fill {
+      height: 100%; background: linear-gradient(90deg, #4f7cff, #8b5cf6); width: 0%; transition: width 0.8s ease; position: relative;
+    }
+    .stage-fill::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 1s infinite;
+    }
+    @keyframes shimmer { to { left: 100% } }
+    .stage-status { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text-muted); min-height: 15px; }
+    .stage-connector { flex: 1; height: 2px; background: rgba(255,255,255,0.05); margin-top: 20px; position: relative; overflow: hidden; }
+    .connector-dot {
+      width: 8px; height: 8px; background: var(--purple); border-radius: 50%; position: absolute; top: -3px; left: 0;
+      animation: dotTravel 1s ease infinite; opacity: 0;
+    }
+    @keyframes dotTravel { 0% { transform: translateX(-20px); opacity: 0 } 50% { opacity: 1 } 100% { transform: translateX(80px); opacity: 0 } }
+
+    /* Results */
+    .results-wrap {
+      display: none; background: var(--card); padding: 40px; border-radius: 16px; border: 1px solid var(--border); margin-top: 30px; text-align: center;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+    .stat-box { background: var(--bg2); padding: 20px; border-radius: 12px; border: 1px solid rgba(80,100,255,0.1); }
+    .stat-lbl { font-size: 13px; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-val { font-family: 'Space Mono', monospace; font-size: 24px; font-weight: 700; color: white; }
+    .stat-val.accent { color: var(--cyan); }
+    .stat-row { opacity: 0; transform: translateX(-20px); animation: slideIn 0.4s ease forwards; animation-delay: var(--i); margin-bottom: 10px; font-family: 'Space Mono', monospace; font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; padding: 8px 15px; background: rgba(0,0,0,0.2); border-radius: 6px; }
+    @keyframes slideIn { to { opacity:1; transform:translateX(0) } }
+    
+    .big-saving { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 700; color: var(--success); margin: 30px 0; }
+    
+    .file-info-header { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; display: none; }
+    .fih-name { font-family: 'Space Mono', monospace; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; color: white;}
+    .fih-size { font-size: 13px; color: var(--text-muted); }
+    .fih-close { cursor: pointer; color: var(--text-muted); font-size: 18px; }
+    .fih-close:hover { color: var(--error); }
+
+    /* Custom Player */
+    .audio-player {
+      background: rgba(8,8,28,0.9); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+      display: flex; align-items: center; gap: 16px; margin-top: 20px; margin-bottom: 30px;
+    }
+    .play-btn {
+      width: 44px; height: 44px; background: linear-gradient(135deg, #4f7cff, #8b5cf6); border: none; border-radius: 50%;
+      cursor: pointer; transition: all 0.2s ease; display: flex; align-items:center; justify-content:center;
+    }
+    .play-btn:hover { transform: scale(1.1); box-shadow: 0 0 20px rgba(79,124,255,0.6); }
+    .progress-track { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; cursor: pointer; position: relative; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #4f7cff, #8b5cf6); border-radius: 2px; width: 0%; transition: width 0.1s linear; pointer-events: none;}
+    .time-display { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text-muted); min-width: 80px; text-align: right; }
+    .vol-slider { width: 60px; accent-color: var(--cyan); }
+
+    .check-svg { width: 60px; height: 60px; margin: 0 auto 20px; display: block; }
+    .check-circle { fill: none; stroke: var(--success); stroke-width: 4; stroke-dasharray: 166; stroke-dashoffset: 166; animation: drawCircle 0.6s ease forwards; }
+    .check-mark { fill: none; stroke: var(--success); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48; animation: drawCheck 0.4s 0.6s ease forwards; }
+    @keyframes drawCircle { to { stroke-dashoffset: 0 } }
+    @keyframes drawCheck { to { stroke-dashoffset: 0 } }
+    .format-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .format-note svg { flex-shrink: 0; margin-top: 2px; opacity: 0.6; }
+    .format-note a { color: var(--cyan, #06b6d4); text-decoration: none; font-weight: 500; }
+    .format-note a:hover { text-decoration: underline; }
+
+    /* New Page 2 Pipeline */
+    .pipeline-wrap { background: rgba(12,10,22,0.9); border: 1px solid rgba(124,58,237,0.25); border-radius: 20px; padding: 32px; backdrop-filter: blur(20px); max-width: 580px; margin: 0 auto; }
+    .pipeline-wrap-flex { display: flex; align-items: flex-start; justify-content: space-between; position: relative; }
+    .stage-node { display: flex; flex-direction: column; align-items: center; width: 90px; text-align: center; opacity: 0.4; transition: opacity 0.3s; z-index: 2; }
+    .stage-node.active, .stage-node.complete { opacity: 1; }
+    .stage-dot {
+      width: 48px; height: 48px; border-radius: 50%; background: rgba(12,10,22,0.9); border: 1px solid rgba(255,255,255,0.1);
+      display: flex; justify-content: center; align-items: center; font-family: 'Space Mono', monospace; font-size: 18px; margin-bottom: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .stage-node.active .stage-dot {
+      border: 2px solid #9d5fff; background: rgba(124,58,237,0.2);
+      box-shadow: 0 0 0 6px rgba(124,58,237,0.12), 0 0 25px rgba(124,58,237,0.7), 0 0 50px rgba(124,58,237,0.3);
+      animation: activePulse 0.9s ease-in-out infinite;
+    }
+    @keyframes activePulse {
+      0%,100% { box-shadow: 0 0 0 6px rgba(124,58,237,0.12), 0 0 25px rgba(124,58,237,0.6), 0 0 50px rgba(124,58,237,0.2); }
+      50% { box-shadow: 0 0 0 12px rgba(124,58,237,0.06), 0 0 40px rgba(124,58,237,0.9), 0 0 80px rgba(124,58,237,0.4); }
+    }
+    .stage-node.complete .stage-dot { border-color: #10b981; background: rgba(16,185,129,0.2); box-shadow: 0 0 20px rgba(16,185,129,0.5); }
+    .stage-node.complete .stage-dot::after { content: '✓'; color: #10b981; font-weight: bold; position: absolute; }
+    .stage-label-new { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .stage-sub { font-family: 'DM Sans', sans-serif; font-size: 10px; color: var(--text-muted); }
+    .stage-connect-line {
+      position: absolute; top: 24px; left: 45px; right: 45px; height: 3px; background: rgba(255,255,255,0.05); z-index: 1;
+    }
+    .stage-connect-fill {
+      height: 100%; width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      background: linear-gradient(90deg, #7c3aed, #c026d3, #06b6d4); position: relative; overflow: hidden;
+    }
+    .stage-connect-fill::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent); animation: shimmerLine 1s infinite;
+    }
+    @keyframes shimmerLine { to { left: 100% } }
+    .pipeline-status {
+      margin-top: 20px; padding: 14px 18px; background: rgba(124,58,237,0.08); border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c4b5fd; text-align: center;
+      min-height: 44px; display: flex; align-items: center; justify-content: center;
+    }
+    .prog-wrap { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+    .prog-bar-bg { flex: 1; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; box-shadow: 0 0 12px rgba(124,58,237,0.2) inset; }
+    .prog-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #7c3aed, #06b6d4); box-shadow: 0 0 12px rgba(124,58,237,0.6), 0 0 24px rgba(124,58,237,0.3); transition: width 0.2s; }
+    .prog-pct { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9d5fff; font-weight: 700; width: 45px; text-align: right; }
+
+    /* Modern Layout Styles for Footer Info Section */
+    .compress-theme { --hs-accent: #9d5fff; --hs-bg: rgba(124,58,237,0.1); }
+    .decompress-theme { --hs-accent: var(--cyan, #06b6d4); --hs-bg: rgba(6,182,212,0.1); }
+    
+    .hs-info-section { position: relative; z-index: 10; max-width: 960px; margin: 0 auto; color: var(--text-muted); font-family: 'DM Sans', sans-serif; padding-bottom: 60px; }
+    .hs-section-header { text-align: center; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; color: #fff; margin-bottom: 40px; }
+    .hs-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; text-align: center; }
+    .hs-feature { display: flex; flex-direction: column; align-items: center; }
+    .hs-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--hs-bg); color: var(--hs-accent); display: flex; justify-content: center; align-items: center; margin-bottom: 16px; }
+    .hs-feature h4 { font-size: 15px; color: #fff; margin-bottom: 8px; font-weight: 600; }
+    .hs-feature p { font-size: 13px; line-height: 1.6; }
+
+    .hs-howto-card { display: flex; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 24px; padding: 48px; margin: 64px 0; gap: 48px; }
+    .hs-howto-content { flex: 1; text-align: left; }
+    .hs-howto-title { font-family: 'Syne', sans-serif; font-size: 24px; color: #fff; margin-bottom: 32px; font-weight: 700; }
+    .hs-step { margin-bottom: 24px; }
+    .hs-step:last-child { margin-bottom: 0; }
+    .hs-step-num { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--hs-accent); letter-spacing: 1px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; }
+    .hs-step-title { font-size: 16px; color: #fff; font-weight: 600; margin-bottom: 8px; }
+    .hs-step-desc { font-size: 14px; line-height: 1.6; }
+    .hs-howto-graphic { flex: 1; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.2); border-radius: 16px; border: 1px solid rgba(255,255,255,0.02); position: relative; overflow: hidden; }
+
+    .hs-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 64px; }
+    .hs-box { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 32px; text-align: center; }
+    .hs-box-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--hs-bg); color: var(--hs-accent); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; }
+    .hs-box h4 { color: #fff; margin-bottom: 12px; font-size: 16px; font-weight: 600; }
+    .hs-box p { font-size: 14px; line-height: 1.6; }
+
+    .hs-article { max-width: 760px; margin: 0 auto; text-align: center; }
+    .hs-article h2 { font-family: 'Syne', sans-serif; font-size: 22px; color: #fff; margin: 40px 0 16px; font-weight: 700; }
+    .hs-article p { font-size: 15px; line-height: 1.7; margin-bottom: 24px; }
+    .hs-article ul { text-align: left; margin-top: 16px; padding-left: 20px; }
+    .hs-article li { font-size: 15px; line-height: 1.7; margin-bottom: 12px; }
+    .hs-article li strong { color: #fff; font-weight: 600; }
+
+    .hs-article-box { padding: 48px; margin: 0 auto; text-align: left; max-width: 800px; }
+
+    #page-compress { --hs-accent-rgb: 157, 95, 255; }
+    #page-decompress { --hs-accent-rgb: 6, 182, 212; }
+
+    /* Embossed Box Effect */
+    .hs-embossed-box {
+      background: rgba(12, 10, 22, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 40px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(24px);
+      transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .hs-embossed-box:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: rgba(255,255,255,0.1);
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(var(--hs-accent-rgb, 157, 95, 255), 0.15);
+      background: rgba(18, 15, 30, 0.75);
+    }
+
+    /* Drop Zone Animations */
+    @keyframes dropzoneIdle {
+      0%, 100% { box-shadow: 0 0 0px rgba(var(--hs-accent-rgb, 157, 95, 255), 0); }
+      50% { box-shadow: 0 0 25px rgba(var(--hs-accent-rgb, 157, 95, 255), 0.1); }
+    }
+    .upload-dropzone {
+      animation: dropzoneIdle 4s ease-in-out infinite;
+    }
+    .upload-dropzone:hover {
+      animation: none !important;
+    }
+
+    @keyframes browseFloat {
+      0%, 100% { transform: translateY(0); box-shadow: 0 4px 15px rgba(var(--hs-accent-rgb, 157, 95, 255), 0.2); }
+      50% { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(var(--hs-accent-rgb, 157, 95, 255), 0.5); }
+    }
+    .browse-btn-anim {
+      padding: 10px 28px; border: none; border-radius: 10px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; pointer-events: none;
+      animation: browseFloat 3s ease-in-out infinite;
+    }
+    #page-compress .browse-btn-anim { background: linear-gradient(135deg, #7c3aed, #c026d3); }
+    #page-decompress .browse-btn-anim { background: linear-gradient(135deg, #06b6d4, #10b981); }
+
+    .upload-dropzone:hover .browse-btn-anim {
+      animation: none;
+      transform: scale(1.05);
+      box-shadow: 0 8px 30px rgba(var(--hs-accent-rgb, 157, 95, 255), 0.8);
+    }
+
+    @media (max-width: 768px) {
+      .hs-grid-4, .hs-grid-2 { grid-template-columns: 1fr; }
+      .hs-howto-card { flex-direction: column; padding: 32px; gap: 32px; }
+      .hs-howto-graphic { min-height: 240px; padding: 32px; }
+    }
+
+    /* Flow Diagram Styles */
+    .hs-flow-diagram { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 10px; }
+    .hs-flow-node { padding: 12px 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: #fff; width: 180px; text-align: center; transition: all 0.3s; }
+    .hs-flow-node:hover { background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+    .hs-node-hl { background: var(--hs-bg); border-color: var(--hs-accent); color: var(--hs-accent); }
+    .hs-flow-arrow { color: rgba(255,255,255,0.2); font-size: 16px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Spectrum Background -->
+  <canvas id="spectrumCanvas" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;"></canvas>
+  
+  <svg style="width:0;height:0;position:absolute;">
+    <defs>
+      <linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#22d3ee"/>
+        <stop offset="100%" stop-color="#4f7cff"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Global Header -->
+  <header>
+    <div class="hdr-logo">COMPRESSA</div>
+    <div class="hdr-tag">Delta · RLE · Huffman</div>
+  </header>
+
+  <!-- PAGE 1: SELECTION -->
+  <div id="page-selection" class="page-view">
+    <main class="selection-main">
+      <div class="hero-text">
+        <div class="hero-title-wrap" id="heroTitleWrap">
+          <h1 class="hero-title" id="heroTitle">Compressa</h1>
+          <canvas class="hero-spectrum" id="heroSpectrum"></canvas>
+        </div>
+        <p>Lossless audio compression using Huffman coding</p>
+      </div>
+      <div class="selection-cards">
+        <div class="sel-card" id="goCompress">
+          <div class="card-highlight"></div>
+          <div class="card-icon-wrap compress-icon-wrap">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#b06fff"/>
+                  <stop offset="100%" stop-color="#7c3aed"/>
+                </linearGradient>
+                <linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e040fb"/>
+                  <stop offset="100%" stop-color="#c026d3"/>
+                </linearGradient>
+              </defs>
+              <!-- 6 bars, center bars animate to shrink more -->
+              <rect class="cb1" x="1"  y="8"  width="4" height="20" rx="2" fill="url(#cg1)"/>
+              <rect class="cb2" x="7"  y="4"  width="4" height="28" rx="2" fill="url(#cg1)"/>
+              <rect class="cb3" x="13" y="2"  width="4" height="32" rx="2" fill="url(#cg2)"/>
+              <rect class="cb4" x="19" y="2"  width="4" height="32" rx="2" fill="url(#cg2)"/>
+              <rect class="cb5" x="25" y="4"  width="4" height="28" rx="2" fill="url(#cg1)"/>
+              <rect class="cb6" x="31" y="8"  width="4" height="20" rx="2" fill="url(#cg1)"/>
+            </svg>
+          </div>
+          <div class="card-title">Compress</div>
+          <div class="card-desc">Upload any audio file — MP3, WAV, FLAC, OGG, M4A and more. Compressa converts and compresses it into a compact lossless .huff file using our Delta + RLE + Huffman pipeline.</div>
+          <div class="card-stats">Delta · RLE · Huffman</div>
+          <div class="card-action">Select <span class="arrow-anim">→</span></div>
+        </div>
+        
+        <div class="sel-card" id="goDecompress">
+          <div class="card-highlight"></div>
+          <div class="card-icon-wrap decompress-icon-wrap">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="dg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22d3ee"/>
+                  <stop offset="100%" stop-color="#06b6d4"/>
+                </linearGradient>
+                <linearGradient id="dg2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#34d399"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              <rect class="db1" x="1"  y="8"  width="4" height="20" rx="2" fill="url(#dg1)"/>
+              <rect class="db2" x="7"  y="4"  width="4" height="28" rx="2" fill="url(#dg1)"/>
+              <rect class="db3" x="13" y="2"  width="4" height="32" rx="2" fill="url(#dg2)"/>
+              <rect class="db4" x="19" y="2"  width="4" height="32" rx="2" fill="url(#dg2)"/>
+              <rect class="db5" x="25" y="4"  width="4" height="28" rx="2" fill="url(#dg1)"/>
+              <rect class="db6" x="31" y="8"  width="4" height="20" rx="2" fill="url(#dg1)"/>
+            </svg>
+          </div>
+          <div class="card-title">Decompress</div>
+          <div class="card-desc">Restore any .huff file back to the original WAV audio — byte-perfect and lossless. Play it directly or convert to MP3, FLAC, or any format using any standard audio tool.</div>
+          <div class="card-stats">Huffman · RLE · Delta</div>
+          <div class="card-action">Select <span class="arrow-anim">→</span></div>
+        </div>
+      </div>
+      
+      <div class="about-section">
+        <div class="about-heading">Why Compressa?</div>
+        <div class="feature-cards">
+          <div class="feature-card feature-card-1">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+            </div>
+            <div class="feat-title">100% Private</div>
+            <div class="feat-desc">All processing happens entirely in your browser. Your audio never leaves your device — no uploads, no servers, no tracking.</div>
+          </div>
+          <div class="feature-card feature-card-2">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            </div>
+            <div class="feat-title">All Audio Formats</div>
+            <div class="feat-desc">Supports MP3, WAV, FLAC, OGG, M4A and more. Our Web Audio API pipeline automatically converts any format before compression.</div>
+          </div>
+          <div class="feature-card feature-card-3">
+            <div class="feat-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            </div>
+            <div class="feat-title">Lossless Compression</div>
+            <div class="feat-desc">Compress up to 55% smaller with zero quality loss. Decompress back to the exact original — verified byte by byte.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- PAGE 2: COMPRESS -->
+  <div id="page-compress" class="page-view">
+    <div class="tool-page" style="max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; width: 100%;">
+      <div style="width: 100%;">
+        <button class="btn-back" id="backFromC">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back to Selection
+        </button>
+
+        <!-- Hero Section -->
+        <div style="max-width: 680px; margin: 0 auto 40px; text-align: center;">
+          <div class="page-title" style="justify-content: center; margin-bottom: 8px;">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="pt_cg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#b06fff"/><stop offset="100%" stop-color="#7c3aed"/>
+                </linearGradient>
+                <linearGradient id="pt_cg2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e040fb"/><stop offset="100%" stop-color="#c026d3"/>
+                </linearGradient>
+              </defs>
+              <rect class="cb1" x="1" y="8" width="4" height="20" rx="2" fill="url(#pt_cg1)"/>
+              <rect class="cb2" x="7" y="4" width="4" height="28" rx="2" fill="url(#pt_cg1)"/>
+              <rect class="cb3" x="13" y="2" width="4" height="32" rx="2" fill="url(#pt_cg2)"/>
+              <rect class="cb4" x="19" y="2" width="4" height="32" rx="2" fill="url(#pt_cg2)"/>
+              <rect class="cb5" x="25" y="4" width="4" height="28" rx="2" fill="url(#pt_cg1)"/>
+              <rect class="cb6" x="31" y="8" width="4" height="20" rx="2" fill="url(#pt_cg1)"/>
+            </svg>
+            Compress Audio
+          </div>
+          <div style="font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text-muted); margin-top: 8px;">
+            Reduce your audio file size by up to 55% — lossless, private, and instant. No signup required.
+          </div>
+        </div>
+        
+        <!-- File Info Header (Hidden) -->
+        <div class="file-info-header" id="c-fih" style="max-width: 580px; margin: 0 auto 20px;">
+          <div>
+            <div class="fih-name" id="c-fname">filename.wav</div>
+            <div class="fih-size" id="c-fsize">0 MB</div>
+          </div>
+          <div class="fih-close" id="c-fclose">✕</div>
+        </div>
+
+        <div class="upload-dropzone" id="cDropZone" style="max-width: 580px; margin: 0 auto;">
+          <div style="position: relative; width: 120px; height: 56px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center;">
+            <canvas id="dropWaveCanvas" width="120" height="56" style="display:block;margin:0 auto"></canvas>
+          </div>
+          <div style="font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: #fff;">Drop any audio file here</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase;">MP3 · WAV · FLAC · OGG · M4A · and more</div>
+          <div style="display: flex; align-items: center; gap: 12px; width: 60%; margin: 8px 0;">
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+            <div style="font-size: 12px; color: var(--text-muted);">or</div>
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+          </div>
+          <button class="browse-btn-anim">Browse Files</button>
+        </div>
+        <input type="file" id="cInput" accept="audio/*" style="display:none">
+
+        <button class="btn-primary" id="btnDoC" style="display:none; margin:20px auto 0; max-width: 580px;">Start Compression</button>
+
+        <div class="pipeline-wrap" id="cPipeline" style="display:none; flex-direction:column; margin:40px auto 0; max-width: 580px;">
+          <div class="pipeline-wrap-flex" style="width:100%">
+            <div class="stage-connect-line"><div class="stage-connect-fill" id="cStageConnect"></div></div>
+            
+            <div class="stage-node" id="c-node-1">
+              <div class="stage-dot">▶</div><div class="stage-label-new">Read</div><div class="stage-sub">Validate file</div>
+            </div>
+            
+            <div class="stage-node stage" id="c-stage-delta">
+              <div class="stage-dot">Δ</div><div class="stage-label-new">Delta</div><div class="stage-sub">Encode samples</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+            
+            <div class="stage-node stage" id="c-stage-rle">
+              <div class="stage-dot">≈</div><div class="stage-label-new">RLE</div><div class="stage-sub">Run-length pass</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+            
+            <div class="stage-node stage" id="c-stage-huffman">
+              <div class="stage-dot">⊞</div><div class="stage-label-new">Huffman</div><div class="stage-sub">Build tree + encode</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+
+            <div class="stage-node" id="c-node-5">
+              <div class="stage-dot">↓</div><div class="stage-label-new">Output</div><div class="stage-sub">Write .huff file</div>
+            </div>
+          </div>
+          
+          <div class="pipeline-status" id="cPipeStatus">Waiting to start...</div>
+          <div class="prog-wrap" style="width: 100%">
+             <div class="prog-bar-bg"><div class="prog-bar-fill" id="cProgBar"></div></div>
+             <div class="prog-pct" id="cProgPct">0%</div>
+          </div>
+        </div>
+
+        <div class="results-wrap" id="cResults" style="max-width: 580px; margin: 40px auto 0;">
+          <div class="big-saving" id="cBigSave">0.0%</div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-lbl">Original</div>
+              <div class="stat-val" id="cResOrig">0 MB</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">Compressed</div>
+              <div class="stat-val accent" id="cResComp">0 MB</div>
+            </div>
+          </div>
+          <div style="margin-bottom:30px;">
+            <div class="stat-row" style="--i:0.1s"><span>Delta Encoding</span><span>→ Transformed</span></div>
+            <div class="stat-row" style="--i:0.2s"><span>RLE Encoding</span><span id="cResRle"></span></div>
+            <div class="stat-row" style="--i:0.3s"><span>Huffman Coding</span><span id="cResHuff"></span></div>
+            <div class="stat-row" style="--i:0.4s"><span>Time Taken</span><span id="cResTime"></span></div>
+          </div>
+          <button class="btn-primary" id="btnDlC">Download .huff File</button>
+        </div>
+      </div>
+      
+      <!-- Divider -->
+      <div style="height: 1px; background: rgba(255,255,255,0.06); margin: 48px auto; max-width: 860px; width: 100%;"></div>
+
+      <!-- HappyScribe-style Info Section (Compression) -->
+      <div class="hs-info-section compress-theme">
+        <div class="hs-section-header">Why compress audio with Compressa?</div>
+        <div class="hs-grid-4">
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <h4>Supports All Audio Formats</h4>
+            <p>Compress MP3, WAV, FLAC, AAC, OGG, M4A, and more. Our audio file compressor handles every major format — no conversion needed.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <h4>No Signup, No Cost</h4>
+            <p>Compress audio files for free, directly in your browser. No account required, no watermarks, no hidden fees.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+            <h4>Quality Preservation</h4>
+            <p>Our smart compression algorithms reduce audio file size while preserving 100% lossless clarity. Perfectly bit-identical.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+            <h4>Works on Any Device</h4>
+            <p>No software to install. Compress audio offline from Chrome, Safari, or Edge — entirely within your browser.</p>
+          </div>
+        </div>
+
+        <div class="hs-howto-card hs-embossed-box">
+          <div class="hs-howto-content">
+            <div class="hs-howto-title">How to compress an audio file?</div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 1</div>
+              <div class="hs-step-title">1. Upload your audio file</div>
+              <div class="hs-step-desc">Drag and drop your audio file into the upload area, or click to browse your device. We support MP3, WAV, FLAC, AAC, OGG, M4A, and dozens of other formats.</div>
+            </div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 2</div>
+              <div class="hs-step-title">2. Wait for compression</div>
+              <div class="hs-step-desc">Compressa will automatically run the 3-stage pipeline (Delta, RLE, Huffman) to significantly reduce your file size without losing any data.</div>
+            </div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 3</div>
+              <div class="hs-step-title">3. Download your compressed audio</div>
+              <div class="hs-step-desc">Your compressed .huff file is ready in seconds. Click the download button to save the smaller file to your device. No software installation needed.</div>
+            </div>
+          </div>
+          <div class="hs-howto-graphic">
+            <div class="hs-flow-diagram">
+              <div class="hs-flow-node hs-node-hl">WAV / MP3 File</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">1. Delta Encoding</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">2. RLE Encoding</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">3. Huffman Coding</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node hs-node-hl">Compressed .huff</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hs-grid-2">
+          <div class="hs-box hs-embossed-box">
+            <div class="hs-box-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
+            <h4>What is audio compression?</h4>
+            <p>Audio compression reduces the file size of audio recordings by encoding data more efficiently. Compressa uses completely lossless algorithms (Huffman coding) so the result is a smaller file that sounds exactly identical to the original.</p>
+          </div>
+          <div class="hs-box hs-embossed-box">
+            <div class="hs-box-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <h4>Supported audio formats</h4>
+            <p>Our audio compressor supports all major formats: MP3, WAV, FLAC, AAC, OGG, M4A, AIFF, and more. Upload any audio format and compress it instantly without needing to convert first.</p>
+          </div>
+        </div>
+
+        <div class="hs-article hs-embossed-box hs-article-box">
+          <h2>Free Online Audio Compressor</h2>
+          <p>Looking for a fast way to compress audio files? Compressa’s offline audio compressor lets you reduce audio file size in just a few clicks — <strong>no software to download, no signups, and completely free</strong>. Upload your MP3, WAV, FLAC, or any other audio format, and download a smaller .huff file in seconds.</p>
+          
+          <h2>Why reduce audio file size?</h2>
+          <p>Large audio files can be difficult to manage. They fill up storage quickly, take too long to upload or send, and often exceed file size limits on email and messaging platforms. Compressing your audio solves all of these problems while keeping the audio's quality 100% unnoticeable.</p>
+
+          <h2>When to use an audio compressor</h2>
+          <ul>
+            <li><strong>Archiving and storage</strong> — Compress audio recordings before backing them up to cold storage or cloud drives. Smaller files cost less to store.</li>
+            <li><strong>Email attachments</strong> — Most email providers cap attachments at 25 MB. Compress your audio file to fit within the limit and avoid bounced emails.</li>
+            <li><strong>Music and sample libraries</strong> — Musicians and producers can compress large WAV or FLAC libraries to free up disk space while preserving perfect studio quality.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: DECOMPRESS -->
+  <div id="page-decompress" class="page-view">
+    <div class="tool-page" style="max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; width: 100%;">
+      <div style="width: 100%;">
+        <button class="btn-back" id="backFromD">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Back to Selection
+        </button>
+
+        <!-- Hero Section -->
+        <div style="max-width: 680px; margin: 0 auto 40px; text-align: center;">
+          <div class="page-title" style="justify-content: center; margin-bottom: 8px;">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+              <defs>
+                <linearGradient id="pt_dg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22d3ee"/>
+                  <stop offset="100%" stop-color="#06b6d4"/>
+                </linearGradient>
+                <linearGradient id="pt_dg2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#34d399"/>
+                  <stop offset="100%" stop-color="#10b981"/>
+                </linearGradient>
+              </defs>
+              <rect class="db1" x="1"  y="8"  width="4" height="20" rx="2" fill="url(#pt_dg1)"/>
+              <rect class="db2" x="7"  y="4"  width="4" height="28" rx="2" fill="url(#pt_dg1)"/>
+              <rect class="db3" x="13" y="2"  width="4" height="32" rx="2" fill="url(#pt_dg2)"/>
+              <rect class="db4" x="19" y="2"  width="4" height="32" rx="2" fill="url(#pt_dg2)"/>
+              <rect class="db5" x="25" y="4"  width="4" height="28" rx="2" fill="url(#pt_dg1)"/>
+              <rect class="db6" x="31" y="8"  width="4" height="20" rx="2" fill="url(#pt_dg1)"/>
+            </svg>
+            Decompress Audio
+          </div>
+          <div style="font-family: 'DM Sans', sans-serif; font-size: 15px; color: var(--text-muted); margin-top: 8px;">
+            Restore your audio file to its original size — lossless, private, and instant. No signup required.
+          </div>
+        </div>
+
+        <!-- File Info Header -->
+        <div class="file-info-header" id="d-fih" style="max-width: 580px; margin: 0 auto 20px;">
+          <div>
+            <div class="fih-name" id="d-fname">filename.huff</div>
+            <div class="fih-size" id="d-fsize">0 MB</div>
+          </div>
+          <div class="fih-close" id="d-fclose">✕</div>
+        </div>
+
+        <div class="upload-dropzone" id="dDropZone" style="max-width: 580px; margin: 0 auto;">
+          <div style="position: relative; width: 120px; height: 56px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center;">
+            <canvas id="decompressWaveCanvas" width="120" height="56" style="display:block;margin:0 auto"></canvas>
+          </div>
+          <div style="font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: #fff;">Drop .huff file here</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase;">Only compiled .huff formats</div>
+          <div style="display: flex; align-items: center; gap: 12px; width: 60%; margin: 8px 0;">
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+            <div style="font-size: 12px; color: var(--text-muted);">or</div>
+            <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
+          </div>
+          <button class="browse-btn-anim">Browse Files</button>
+        </div>
+        <input type="file" id="dInput" accept=".huff" style="display:none">
+
+        <button class="btn-primary" id="btnDoD" style="display:none; margin:20px auto 0; max-width: 580px;">Start Decompression</button>
+
+        <div class="pipeline-wrap" id="dPipeline" style="display:none; flex-direction:column; margin:40px auto 0; max-width: 580px;">
+          <div class="pipeline-wrap-flex" style="width:100%">
+            <div class="stage-connect-line"><div class="stage-connect-fill" id="dStageConnect"></div></div>
+            
+            <div class="stage-node" id="d-node-1">
+              <div class="stage-dot">▶</div><div class="stage-label-new">Read</div><div class="stage-sub">Validate file</div>
+            </div>
+            
+            <div class="stage-node stage" id="d-stage-huffman">
+              <div class="stage-dot">⊞</div><div class="stage-label-new">Huffman</div><div class="stage-sub">Decode bitstream</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+            
+            <div class="stage-node stage" id="d-stage-rle">
+              <div class="stage-dot">≈</div><div class="stage-label-new">RLE</div><div class="stage-sub">Expand runs</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+            
+            <div class="stage-node stage" id="d-stage-delta">
+              <div class="stage-dot">Δ</div><div class="stage-label-new">Delta</div><div class="stage-sub">Decode samples</div>
+              <div class="stage-fill" style="display:none"></div><div class="stage-status" style="display:none"></div>
+            </div>
+
+            <div class="stage-node" id="d-node-5">
+              <div class="stage-dot">↓</div><div class="stage-label-new">Output</div><div class="stage-sub">Write .wav file</div>
+            </div>
+          </div>
+          
+          <div class="pipeline-status" id="dPipeStatus">Waiting to start...</div>
+          <div class="prog-wrap" style="width: 100%">
+             <div class="prog-bar-bg"><div class="prog-bar-fill" id="dProgBar"></div></div>
+             <div class="prog-pct" id="dProgPct">0%</div>
+          </div>
+        </div>
+
+        <div class="results-wrap" id="dResults" style="max-width: 580px; margin: 40px auto 0;">
+          <svg class="check-svg" viewBox="0 0 52 52">
+            <circle class="check-circle" cx="26" cy="26" r="24"/>
+            <path class="check-mark" d="M14 27 L22 35 L38 17"/>
+          </svg>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:24px;color:var(--success);margin-bottom:10px;">Integrity Verified</div>
+          
+          <div class="stats-grid" style="margin-top:20px;">
+            <div class="stat-box">
+              <div class="stat-lbl">Compressed</div>
+              <div class="stat-val" id="dResComp">0 MB</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-lbl">Restored WAV</div>
+              <div class="stat-val accent" id="dResOrig">0 MB</div>
+            </div>
+          </div>
+
+          <!-- Hidden native audio element to link to analyser -->
+          <audio id="nativeAudio" style="display:none"></audio>
+          
+          <!-- Custom Audio Player -->
+          <div class="audio-player" id="customPlayer">
+            <button class="play-btn" id="playBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="white" id="playIcon"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+            <div class="progress-track" id="progressTrack">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <input type="range" class="vol-slider" id="volSlider" min="0" max="1" step="0.01" value="1">
+          </div>
+
+          <button class="btn-primary" id="btnDlD">Download Restored WAV</button>
+
+          <div class="format-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Downloaded as WAV · To convert to MP3, FLAC, or other formats use <a href="https://www.audacityteam.org" target="_blank">Audacity</a>, <a href="https://www.videolan.org" target="_blank">VLC</a>, or any online audio converter.
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div style="height: 1px; background: rgba(255,255,255,0.06); margin: 48px auto; max-width: 860px; width: 100%;"></div>
+
+      <!-- HappyScribe-style Info Section (Decompression) -->
+      <div class="hs-info-section decompress-theme">
+        <div class="hs-section-header">Why decompress audio with Compressa?</div>
+        <div class="hs-grid-4">
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <h4>Restores to WAV</h4>
+            <p>Decompress any .huff file directly back to standard WAV format. Our decoder seamlessly rebuilds the original audio waveform.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <h4>No Signup, No Cost</h4>
+            <p>Decompress files for free, entirely locally in your browser. No account required, no file size limits, no hidden fees.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+            <h4>Perfect Fidelity</h4>
+            <p>Our reverse compression algorithms perfectly reconstruct the exact original audio file, ensuring absolutely zero quality loss.</p>
+          </div>
+          <div class="hs-feature">
+            <div class="hs-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+            <h4>Works on Any Device</h4>
+            <p>No software to install. Decompress offline from Chrome, Safari, or Edge — entirely within your browser.</p>
+          </div>
+        </div>
+
+        <div class="hs-howto-card hs-embossed-box">
+          <div class="hs-howto-content">
+            <div class="hs-howto-title">How to decompress an audio file?</div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 1</div>
+              <div class="hs-step-title">1. Upload your .huff file</div>
+              <div class="hs-step-desc">Drag and drop your compressed .huff file into the upload area, or click to browse your device.</div>
+            </div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 2</div>
+              <div class="hs-step-title">2. Wait for decompression</div>
+              <div class="hs-step-desc">Compressa will automatically run the reverse pipeline (Huffman decode, RLE expand, Delta restore) to rebuild your exact audio data.</div>
+            </div>
+            <div class="hs-step">
+              <div class="hs-step-num">Step 3</div>
+              <div class="hs-step-title">3. Download your WAV audio</div>
+              <div class="hs-step-desc">Your restored WAV file is ready in seconds. Click the download button to save the uncompressed file to your device.</div>
+            </div>
+          </div>
+          <div class="hs-howto-graphic">
+            <div class="hs-flow-diagram">
+              <div class="hs-flow-node hs-node-hl">Compressed .huff</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">1. Huffman Decoding</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">2. RLE Expand</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node">3. Delta Restore</div>
+              <div class="hs-flow-arrow">↓</div>
+              <div class="hs-flow-node hs-node-hl">Restored WAV File</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hs-grid-2">
+          <div class="hs-box hs-embossed-box">
+            <div class="hs-box-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
+            <h4>What is audio decompression?</h4>
+            <p>Audio decompression reconstructs the exact original audio file by decoding the compressed .huff file. Because the process is lossless, the result is a WAV file that is bit-for-bit identical to your original recording.</p>
+          </div>
+          <div class="hs-box hs-embossed-box">
+            <div class="hs-box-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+            <h4>Restored audio formats</h4>
+            <p>Our decompressor outputs exclusively to the uncompressed WAV format to ensure maximum fidelity. You can then use tools like VLC or Audacity to convert the WAV to MP3, FLAC, or M4A if desired.</p>
+          </div>
+        </div>
+
+        <div class="hs-article hs-embossed-box hs-article-box">
+          <h2>Free Online Audio Decompressor</h2>
+          <p>Looking for a fast way to restore your .huff files? Compressa’s offline decompressor lets you rebuild your audio in just a few clicks — <strong>no software to download, no signups, and completely free</strong>. Upload your .huff file and download your uncompressed WAV file in seconds.</p>
+          
+          <h2>Is decompression bit-perfect?</h2>
+          <p>Yes. The exact sequence of binary bytes that went into the compression pipeline will be perfectly identical to the bytes coming out of decompression. There is absolutely no degradation, unlike lossy formats such as MP3 or AAC.</p>
+
+          <h2>Why decompress audio?</h2>
+          <ul>
+            <li><strong>Playback and editing</strong> — Most audio players and DAWs cannot read raw .huff bitstreams. Decompressing to WAV allows you to load the file into any standard audio software.</li>
+            <li><strong>File sharing</strong> — If someone sent you a .huff file to save on data transfer limits, you'll need to decompress it locally to hear the contents.</li>
+            <li><strong>Verification</strong> — Ensure that your archived .huff files can be successfully restored to their original pristine state without corruption.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Hero title spectrum
+    (function() {
+      const wrap   = document.getElementById('heroTitleWrap');
+      const title  = document.getElementById('heroTitle');
+      const canvas = document.getElementById('heroSpectrum');
+      if (!wrap || !canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const NUM_BARS = 40;
+      let animId = null;
+      let t = 0;
+
+      const bars = Array.from({ length: NUM_BARS }, (_, i) => ({
+        phase: (i / NUM_BARS) * Math.PI * 2.5 + Math.random() * 0.8,
+        speed: 1.5 + Math.random() * 2.5,
+        amp:   0.3 + Math.random() * 0.7,
+      }));
+
+      function resize() {
+        const rect = title.getBoundingClientRect();
+        canvas.width  = rect.width  || wrap.offsetWidth;
+        canvas.height = rect.height || wrap.offsetHeight;
+      }
+
+      function draw() {
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const barW = W / NUM_BARS;
+
+        bars.forEach((b, i) => {
+          const v1 = Math.sin(t * b.speed + b.phase) * 0.5 + 0.5;
+          const v2 = Math.sin(t * b.speed * 0.6 + b.phase * 1.4) * 0.3 + 0.3;
+          const h  = Math.max(6, (v1 * 0.7 + v2 * 0.3) * b.amp * H * 0.9 + 4);
+
+          const x = i * barW;
+          const y = H - h;
+
+          const ratio = i / NUM_BARS;
+          let r, g, bl;
+          if (ratio < 0.5) {
+            const p = ratio * 2;
+            r  = Math.round(157 + (192 - 157) * p);
+            g  = Math.round(95  + (38  - 95)  * p);
+            bl = Math.round(255 + (211 - 255) * p);
+          } else {
+            const p = (ratio - 0.5) * 2;
+            r  = Math.round(192 + (6   - 192) * p);
+            g  = Math.round(38  + (182 - 38)  * p);
+            bl = Math.round(211 + (212 - 211) * p);
+          }
+
+          const grad = ctx.createLinearGradient(0, y, 0, H);
+          grad.addColorStop(0, `rgba(${r},${g},${bl},0.95)`);
+          grad.addColorStop(1, `rgba(${r},${g},${bl},0.25)`);
+
+          ctx.fillStyle = grad;
+          ctx.shadowColor = `rgba(${r},${g},${bl},0.5)`;
+          ctx.shadowBlur  = 6;
+
+          const bw = barW * 0.7;
+          const bx = x + (barW - bw) / 2;
+          const radius = Math.min(bw / 2, 4);
+
+          ctx.beginPath();
+          ctx.moveTo(bx + radius, y);
+          ctx.lineTo(bx + bw - radius, y);
+          ctx.quadraticCurveTo(bx + bw, y, bx + bw, y + radius);
+          ctx.lineTo(bx + bw, H);
+          ctx.lineTo(bx, H);
+          ctx.lineTo(bx, y + radius);
+          ctx.quadraticCurveTo(bx, y, bx + radius, y);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        ctx.shadowBlur = 0;
+        t += 0.04;
+        animId = requestAnimationFrame(draw);
+      }
+
+      function startAnim() {
+        resize();
+        if (!animId) draw();
+      }
+
+      function stopAnim() {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      wrap.addEventListener('mouseenter', startAnim);
+      wrap.addEventListener('mouseleave', stopAnim);
+      window.addEventListener('resize', () => {
+        if (animId) resize();
+      });
+    })();
+
+    window.launchConfetti = function(target) {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = `
+        position:fixed;top:0;left:0;
+        width:100vw;height:100vh;
+        pointer-events:none;z-index:99999;
+      `;
+      document.body.appendChild(canvas);
+      const ctx    = canvas.getContext('2d');
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const rect = target.getBoundingClientRect();
+      const ox = rect.left + rect.width  / 2;
+      const oy = rect.top  + rect.height / 2;
+
+      const COLORS = [
+        '#9d5fff','#7c3aed','#c026d3',
+        '#06b6d4','#22d3ee','#10b981',
+        '#34d399','#f59e0b','#fb923c'
+      ];
+      const NOTES = ['♪','♫','♬','♩','♭','♮'];
+
+      // 3 shockwave rings — large and visible
+      const rings = [
+        {r:0, max:200, color:'#9d5fff', w:3,   spd:9},
+        {r:0, max:320, color:'#06b6d4', w:2,   spd:6},
+        {r:0, max:440, color:'#c026d3', w:1.5, spd:4},
+      ];
+
+      // Large burst of particles — 150 total
+      const particles = Array.from({length:150}, (_, idx) => {
+        const angle   = (idx / 150) * Math.PI * 2 + Math.random() * 0.3;
+        const spd     = 6 + Math.random() * 18;
+        const isNote  = Math.random() < 0.45;
+        const isLarge = Math.random() < 0.2;
+        return {
+          x: ox, y: oy,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - Math.random() * 5,
+          color: COLORS[Math.floor(Math.random()*COLORS.length)],
+          sym:   NOTES[Math.floor(Math.random()*NOTES.length)],
+          isNote,
+          size:  isNote
+            ? (isLarge ? 24 + Math.random()*16 : 14 + Math.random()*10)
+            : (isLarge ? 8  + Math.random()*8  : 3  + Math.random()*5),
+          life:  1,
+          decay: 0.008 + Math.random()*0.008,
+          rot:   Math.random()*Math.PI*2,
+          rSpd:  (Math.random()-0.5)*0.25,
+          grav:  0.2 + Math.random()*0.25,
+          trail: [],
+        };
+      });
+
+      // Flash effect — white flash on click
+      let flashAlpha = 0.35;
+
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        frame++;
+
+        // White flash that fades
+        if (flashAlpha > 0) {
+          ctx.fillStyle = `rgba(200,180,255,${flashAlpha})`;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          flashAlpha -= 0.025;
+        }
+
+        // Shockwave rings
+        rings.forEach(ring => {
+          ring.r += ring.spd;
+          const prog = ring.r / ring.max;
+          if (prog < 1.05) {
+            ctx.beginPath();
+            ctx.arc(ox, oy, ring.r, 0, Math.PI*2);
+            ctx.strokeStyle = ring.color;
+            ctx.lineWidth   = ring.w;
+            ctx.globalAlpha = Math.max(0, (1-prog) * 0.9);
+            ctx.shadowColor = ring.color;
+            ctx.shadowBlur  = 20;
+            ctx.stroke();
+            ctx.shadowBlur  = 0;
+            ctx.globalAlpha = 1;
+          }
+        });
+
+        // Particles with glow
+        let anyAlive = false;
+        particles.forEach(p => {
+          p.x  += p.vx;
+          p.y  += p.vy;
+          p.vy += p.grav;
+          p.vx *= 0.975;
+          p.rot += p.rSpd;
+          p.life -= p.decay;
+          if (p.life <= 0) return;
+          anyAlive = true;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur  = p.isNote ? 16 : 10;
+
+          if (p.isNote) {
+            ctx.font         = `bold ${p.size * 2.2}px serif`;
+            ctx.fillStyle    = p.color;
+            ctx.textAlign    = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.sym, 0, 0);
+          } else {
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            const w = p.size * 2.5;
+            const h = p.size * 0.7;
+            ctx.beginPath();
+            ctx.roundRect(-w/2, -h/2, w, h, 3);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        if (anyAlive || frame < 50) requestAnimationFrame(tick);
+        else canvas.remove();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Dropzone wave animation
+    (function() {
+      const c = document.getElementById('dropWaveCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = 120, H = 56;
+      const BARS = 18;
+      const barProps = Array.from({length: BARS}, (_, i) => ({
+        phase: (i / BARS) * Math.PI * 2,
+        speed: 1.2 + Math.random() * 1.8,
+        amp:   0.3 + Math.random() * 0.7,
+      }));
+      let t = 0;
+
+      function drawDropWave() {
+        ctx.clearRect(0, 0, W, H);
+        const bw = W / BARS;
+        barProps.forEach((b, i) => {
+          const v = (Math.sin(t * b.speed + b.phase) * 0.5 + 0.5) * b.amp;
+          const h = Math.max(4, v * H * 0.85 + 4);
+          const x = i * bw;
+          const y = (H - h) / 2; // center vertically
+
+          const ratio = i / BARS;
+          let r, g, bl;
+          if (ratio < 0.5) {
+            const p = ratio * 2;
+            r = Math.round(124 + (192-124)*p);
+            g = Math.round(58  + (38-58)*p);
+            bl= Math.round(237 + (211-237)*p);
+          } else {
+            const p = (ratio-0.5)*2;
+            r = Math.round(192 + (6-192)*p);
+            g = Math.round(38  + (182-38)*p);
+            bl= Math.round(211 + (212-211)*p);
+          }
+
+          const grad = ctx.createLinearGradient(0, y, 0, y+h);
+          grad.addColorStop(0, `rgba(${r},${g},${bl},0.95)`);
+          grad.addColorStop(1, `rgba(${r},${g},${bl},0.3)`);
+          ctx.fillStyle = grad;
+          ctx.shadowColor = `rgba(${r},${g},${bl},0.4)`;
+          ctx.shadowBlur = 4;
+
+          const bwi = bw * 0.65;
+          const bxi = x + (bw-bwi)/2;
+          const rad = Math.min(bwi/2, 3);
+          ctx.beginPath();
+          ctx.moveTo(bxi+rad, y);
+          ctx.lineTo(bxi+bwi-rad, y);
+          ctx.quadraticCurveTo(bxi+bwi, y, bxi+bwi, y+rad);
+          ctx.lineTo(bxi+bwi, y+h-rad);
+          ctx.quadraticCurveTo(bxi+bwi, y+h, bxi+bwi-rad, y+h);
+          ctx.lineTo(bxi+rad, y+h);
+          ctx.quadraticCurveTo(bxi, y+h, bxi, y+h-rad);
+          ctx.lineTo(bxi, y+rad);
+          ctx.quadraticCurveTo(bxi, y, bxi+rad, y);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+        t += 0.05;
+        requestAnimationFrame(drawDropWave);
+      }
+      drawDropWave();
+    })();
+
+    // Decompress dropzone wave animation
+    (function() {
+      const c = document.getElementById('decompressWaveCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = 120, H = 56;
+      const BARS = 18;
+      const barProps = Array.from({length: BARS}, (_, i) => ({
+        phase: (i / BARS) * Math.PI * 2,
+        speed: 1.2 + Math.random() * 1.8,
+        amp:   0.3 + Math.random() * 0.7,
+      }));
+      let t = 0;
+
+      function drawDropWave() {
+        ctx.clearRect(0, 0, W, H);
+        const bw = W / BARS;
+        barProps.forEach((b, i) => {
+          const v = (Math.sin(t * b.speed + b.phase) * 0.5 + 0.5) * b.amp;
+          const h = Math.max(4, v * H * 0.85 + 4);
+          const x = i * bw;
+          const y = (H - h) / 2; // center vertically
+
+          const ratio = i / BARS;
+          let r, g, bl;
+          // Reverse colors for decompress (Cyan to Green instead of Purple to Pink)
+          if (ratio < 0.5) {
+            const p = ratio * 2;
+            r = Math.round(6 + (52-6)*p);
+            g = Math.round(182 + (211-182)*p);
+            bl= Math.round(212 + (153-212)*p);
+          } else {
+            const p = (ratio-0.5)*2;
+            r = Math.round(52 + (16-52)*p);
+            g = Math.round(211 + (185-211)*p);
+            bl= Math.round(153 + (129-153)*p);
+          }
+
+          const grad = ctx.createLinearGradient(0, y, 0, y+h);
+          grad.addColorStop(0, `rgba(${r},${g},${bl},0.95)`);
+          grad.addColorStop(1, `rgba(${r},${g},${bl},0.3)`);
+          ctx.fillStyle = grad;
+          ctx.shadowColor = `rgba(${r},${g},${bl},0.4)`;
+          ctx.shadowBlur = 4;
+
+          const bwi = bw * 0.65;
+          const bxi = x + (bw-bwi)/2;
+          const rad = Math.min(bwi/2, 3);
+          ctx.beginPath();
+          ctx.moveTo(bxi+rad, y);
+          ctx.lineTo(bxi+bwi-rad, y);
+          ctx.quadraticCurveTo(bxi+bwi, y, bxi+bwi, y+rad);
+          ctx.lineTo(bxi+bwi, y+h-rad);
+          ctx.quadraticCurveTo(bxi+bwi, y+h, bxi+bwi-rad, y+h);
+          ctx.lineTo(bxi+rad, y+h);
+          ctx.quadraticCurveTo(bxi, y+h, bxi, y+h-rad);
+          ctx.lineTo(bxi, y+rad);
+          ctx.quadraticCurveTo(bxi, y, bxi+rad, y);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.shadowBlur = 0;
+        t += 0.05;
+        requestAnimationFrame(drawDropWave);
+      }
+      drawDropWave();
+    })();
+  </script>
+  <script src="utils.js"></script>
+  <script src="compress.js"></script>
+  <script src="decompress.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
